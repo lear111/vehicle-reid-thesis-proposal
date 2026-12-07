@@ -1,11 +1,11 @@
 # 基于图像质量感知的鲁棒车辆重识别方法研究
 
-**硕士学位论文开题报告内容初稿 v0.6**
+**硕士学位论文开题报告内容初稿 v0.7**
 
 - 学科专业：计算机科学与技术（学术型硕士）。
 - 研究领域：计算机视觉、车辆重识别。
 - 更新时间：2026 年 12 月 7 日。
-- 稿件状态：背景与实验框架已补充；两项研究内容的候选方法、数学框架与技术路线已初步明确，具体估计器、参数、实现、查新和实验验证待完成。
+- 稿件状态：背景、实验框架与国内外研究现状已扩充至31篇参考文献；两项研究内容的候选方法、数学框架与技术路线已初步明确，具体估计器、参数、实现、重点文献全文查新和实验验证待完成。
 - 说明：本稿尚未套用学院正式模板，不包含已完成实验结果。
 
 ## 一、研究背景与意义
@@ -20,31 +20,45 @@
 
 ## 二、国内外研究现状
 
-### 2.1 车辆身份特征学习
+### 2.1 车辆身份特征学习与研究基础
 
-车辆重识别通常利用深度网络提取身份特征，并通过分类或度量学习约束特征空间。TransReID 将 Transformer 用于目标重识别，设计局部特征模块和摄像头、视角侧信息嵌入，并在行人和车辆数据上验证[1]。其公开实现适合作为候选基线。对本课题而言，需要在基线之上明确质量退化造成的具体错误及方法作用，而不把更换主干网络本身视为贡献。
+车辆重识别研究从人工设计特征发展到深度身份表征与检索模型。Khan 等对传感器和视觉方法及其挑战进行了系统归纳[27]；Yi 等进一步梳理了监督、半监督和无监督深度车辆重识别方法及 Transformer 的发展[28]。VeRi-776 与 VehicleID 分别提供了跨摄像头车辆检索和相似车辆身份区分的典型研究基础[9][10]。TransReID 采用 Transformer 学习全局及局部身份特征，并利用摄像头、视角侧信息[1]，适合作为本研究的候选基线。
 
-### 2.2 跨分辨率重识别
+身份度量学习旨在使同身份样本比异身份样本更接近。Hermans 等的三元组损失研究及批内困难样本组织为行人重识别提供了重要训练基线[18]。VERI-Wild 不仅扩大了真实交通场景覆盖，还提出在特征空间生成困难负样本的方法[29]。这些工作表明，困难样本的组织和判别约束本身已是成熟研究方向，本课题不能仅以使用三元组或难例挖掘作为创新依据。
 
-KGNet 为跨分辨率车辆匹配提供了直接参照[2]。在行人任务中，2026 年的 VPFA 研究高、低分辨率特征之间的差异，并利用特征提取后的轻量模块进行对齐[8]。这些工作表明，相关研究既包含图像增强，也包含特征空间中的处理。本课题需要进一步区分分辨率退化与其他退化的影响，并核实候选方法与现有特征对齐方法的区别。行人实验结果不直接作为车辆效果的证据。
+### 2.2 真实退化场景、跨分辨率与鲁棒特征学习
 
-### 2.3 图像退化鲁棒性评测
+车辆图像质量受成像尺度、局部模糊、光照和拍摄条件共同影响。VRIC 基准着重覆盖真实场景中的任意分辨率、运动模糊、遮挡及光照变化[24]；VERI-Wild 同样强调开放环境中的多样成像条件[29]。针对光照变化，Wu 等构建 VERI-DAN 数据并采用分阶段的光照感知度量学习及细节判别学习[26]，说明不同成像条件可以影响身份表征的设计。
 
-Chen 等建立了行人重识别的退化鲁棒性评测，设置多类退化及严重程度，并分别考察查询集、图库和两者同时退化的情形[3]。这为车辆实验提供了评测组织思路。拟优先采用原始图库与受控退化查询的设置，以减少变量；必要时补充其他设置。不同论文的结果只有在数据划分、图像处理、训练条件与指标定义相符时，才能进行相应层面的比较。
+跨分辨率车辆重识别已有直接研究。Liu 等针对低分辨率和局部模糊，提出超分辨率与金字塔卷积残差网络的组合方法[25]。KGNet 通过关键点引导的特征增强、视角对齐及教师—学生学习处理跨分辨率车辆匹配[2]。在行人任务中，VPFA 研究高低分辨率特征差异并利用轻量模块进行特征对齐[8]。这些方法从图像增强或特征对齐切入；本课题关注的是退化前后相对身份判别关系，而非预设退化图像可以恢复所有真实细节。
 
-### 2.4 图像质量评价与任务质量
+Chen 等建立了行人重识别退化鲁棒性评测，分别考察查询、图库及两者退化的情形[3]，可作为车辆退化评测协议的参考。车辆任务中，Chen 等的局部模糊变换与对抗优化方法利用特征距离选择困难增强样本，并考虑过度失真造成的身份信息损失[16]。这与本研究的退化样本构建存在直接联系。候选方法拟在保持正负参照不变的条件下分析原始与退化三元组的判别间隔，并依据质量条件统计确定相对不足，而不把更严重的退化直接等同于更有价值的训练样本。
 
-QualiCLIP 利用合成退化及质量相关文本提示进行自监督质量学习，可在无人工主观质量标注的条件下估计感知质量[4]。ARNIQA 通过学习失真相关表征进行无参考质量评价[5]。本研究暂将 QualiCLIP 作为主要候选指标，将 ARNIQA 作为辅助核验工具；其在车辆裁剪图像上的适用性尚需检验。
+### 2.3 自适应判别间隔与关系保持
 
-Object-QA 关注目标图像对于识别任务的有效性，并包含车辆重识别应用[6]。由此，本研究应同时观察质量评分与检索表现，而不能将通用质量得分直接解释为身份信息量、正确匹配概率或特征误差。同一质量分数下，不同退化类型也可能保留不同的身份线索。
+固定间隔并非度量学习的唯一选择。Wang 等提出面向行人重识别的自适应大间隔度量[15]；Zhang 等采用多阶段递增三元组间隔与困难身份搜索[14]，说明调整间隔需要结合训练策略，而不是简单增大固定超参数。在车辆重识别方面，Ergin 和 Keçeli 的 MDF-ReIDNet 利用类别混淆难度调整三元组间隔，并结合局部判别特征[17]。因此，车辆自适应三元组间隔本身也已有直接先行工作。
 
-### 2.5 特征可靠性与匹配
+在低质量人脸识别中，MagFace 利用归一化前的特征模长表示识别相关质量，并调整特征学习约束[12]；AdaFace 依据特征模长近似质量，调整分类间隔及不同难度样本对学习的影响[11]。这些工作已明确讨论质量与训练约束的联系。与之相比，本研究候选机制是固定正负参照，统计同一车辆锚点退化前后的三元组判别间隔保持率，再以质量条件分位数构建训练目标。其不同于按单幅图像特征模长或类别难度直接调整间隔，但这一机制能否形成实质性改进仍需查新和对比验证。
 
-PFE 将人脸特征表示为包含均值与方差的概率分布，并利用不确定性进行匹配[7]，说明根据表征可靠性调整比较方式已有研究基础。本课题拟从图像级质量与图像对相似度的统计关系出发，研究质量条件下的身份匹配证据校准，而不要求预测逐维特征误差。该思路与已有质量感知度量、概率匹配及相似度校准方法的关系仍需进一步查新；不能仅凭采用条件概率就认定创新性。
+关系保持方面，Xie 等的 PDRD 从教师和学生网络的成对相似度差值出发，讨论排序一致性并设计关系蒸馏损失[13]。该研究与本课题使用相似度差值具有直接联系。本文拟检验的差异是：参考信号来自同一锚点受控退化前后的判别关系，并采用质量条件下允许部分间隔损失的目标，而非仅以教师和学生之间的排序一致性作为目标。后续应重点核对该类关系蒸馏及动态间隔方法的具体目标、样本构造及优化机制；不能因为应用场景或公式记号不同就认定新颖性。
 
-### 2.6 研究切入点
+### 2.4 无参考图像质量评价与识别任务效用
 
-上述文献支持将质量退化作为明确的研究条件。当前拟验证的问题是：一方面，能否利用质量与判别间隔保持率之间的统计关系，构造针对退化的困难样本及自适应间隔约束，改善车辆身份特征；另一方面，在给定相似度时，双方图像质量能否为判断车辆身份提供额外信息，并通过质量条件匹配改善检索排序。具体方法的差异与贡献将随进一步查新、讨论和预实验确定。
+QualiCLIP 利用合成退化及质量相关文本提示进行自监督图像质量学习[4]，ARNIQA 通过学习失真相关表征开展无参考图像质量评价[5]。本研究暂以 QualiCLIP 作为主要质量指标候选，ARNIQA 用于辅助核验。通用感知质量反映的并非特定身份识别系统的全部有效证据；同一质量水平的不同退化也可能保留不同身份线索。
+
+已有面向识别任务的图像质量研究。Object-QA 讨论目标图像质量与识别任务的联系，包含车辆重识别应用[6]。Chen 等从输入扰动后的特征稳定性估计行人图像的可识别性[23]；SER-FIQ 利用随机嵌入的一致性估计人脸识别相关质量[31]。Henniger 等结合匹配与非匹配分数分析生物识别样本的实际效用[22]。这些研究说明任务相关的可靠性可以通过特征稳定性或正负匹配关系刻画。其结论不能直接替代车辆实验。本研究需要核验候选感知质量指标与车辆判别间隔保持率、匹配证据之间的关系；若关联不足，应重新评估质量指标，而非强行保留既定输入。
+
+### 2.5 不确定性、质量条件概率与检索排序
+
+PFE 使用概率分布表征人脸特征及不确定性，并基于概率表征进行匹配[7]。质量相关的匹配分数校准也已有较直接研究：Ruifrok 等使用混淆分数反映低质量人脸的匹配难度，根据该指标分层估计匹配证据[19]；Macarulla Rodriguez 等对法庭人脸比对中的朴素校准、质量相关校准及特征相关校准开展比较[21]；Minaglia 等利用 OFIQ 质量评价工具，在不同质量区间构建同源和异源分数分布并估计分数似然比[20]。上述工作已涉及质量条件下的似然比及匹配可靠性，故第四章不能把引入质量信息、条件分布或似然比本身表述为首次提出。
+
+与基于近邻关系的重排序方法不同，Zhong 等通过互近邻编码和 Jaccard 距离调整行人检索排序[30]，而本文候选方法主要利用图像对的双方质量及原始相似度估计匹配证据，不要求先引入图库近邻图结构。拟重点验证低质量车辆查询面对质量混合的图库时，双方质量联合条件相对于仅相似度和单侧质量校准是否具有独立排序收益，并区分分数校准与真实后验概率估计。相关法庭人脸比对研究采用的质量变量、分组方式、先验和目标任务须进一步核查；目前只把车辆检索场景、双方质量联合建模及独立排序验证视为候选研究切入点，不认定其已经构成创新。
+
+### 2.6 研究切入点与查新边界
+
+基于上述文献，本课题拟验证两个相互关联的研究问题。第一，图像退化前后判别间隔的保持率是否在质量条件下存在稳定统计规律，以及质量条件目标相对普通退化增强、传统困难样本挖掘和已有自适应间隔方法能否改善车辆身份表征。第二，在给定相似度时，双方图像质量能否提供额外身份匹配证据，并使低质量车辆查询在混合质量图库中的检索排序得到改善。
+
+当前差异属于基于文献元数据、摘要及可获得的方法描述形成的初步研究假设，尚未完成所有重点论文的全文逐公式对照、实现复现或全面中英文查新。相似任务已有研究不直接证明车辆场景中的效果；候选方法的实质贡献应由更深入的文献比较、数据分析和独立对照实验共同确定。
 
 ## 三、研究目标与拟解决的关键问题
 
@@ -326,7 +340,7 @@ P(y=1\mid q_A,q_B,s)=\frac{\pi p_1}{\pi p_1+(1-\pi)p_0}.
 
 预期完成数据处理与评测配置、可复现基线、两个研究内容的实现和实验分析，并形成硕士学位论文。
 
-开题阶段拟考察的贡献集中于两个方面：依据质量条件下的判别间隔统计规律构建退化困难样本与自适应间隔学习约束，以及依据双方图像质量和特征相似度校准身份匹配证据。最终贡献表述由方法的具体设计、相关工作对比和实验结果共同确定。当前不宣称首次研究图像质量、首次引入不确定性，也不预设超过某个已有方法的数值。
+开题阶段拟考察的贡献集中于两个方面：依据质量条件下的判别间隔统计规律构建退化困难样本与自适应间隔学习约束，以及依据双方图像质量和特征相似度校准身份匹配证据。已有质量自适应间隔、相似度差值关系蒸馏、车辆自适应难例挖掘及质量条件似然比研究[11][13][16][17][19][20][21]，因此上述内容不能直接作为已成立创新点；最终贡献表述由方法的具体设计、相关工作全文对比和实验结果共同确定。当前不宣称首次研究图像质量、首次引入不确定性，也不预设超过某个已有方法的数值。
 
 ## 八、研究进度安排
 
@@ -374,4 +388,46 @@ P(y=1\mid q_A,q_B,s)=\frac{\pi p_1}{\pi p_1+(1-\pi)p_0}.
 
 [10] Liu H, Tian Y, Wang Y, Pang L, Huang T. Deep Relative Distance Learning: Tell the Difference Between Similar Vehicles[C]//CVPR. 2016: 2167–2175. [原文](https://openaccess.thecvf.com/content_cvpr_2016/papers/Liu_Deep_Relative_Distance_CVPR_2016_paper.pdf).
 
-以上为当前初稿使用的直接相关文献，不是完整查新结果。后续随方法确定补充对照文献，并按学院要求统一参考文献格式。
+[11] Kim M, Jain AK, Liu X. AdaFace: Quality Adaptive Margin for Face Recognition[C]//CVPR. 2022: 18750–18759. [DOI](https://doi.org/10.1109/CVPR52688.2022.01819)；[核验来源](https://ieeexplore.ieee.org/abstract/document/9880230).
+
+[12] Meng Q, Zhao S, Huang Z, Zhou F. MagFace: A Universal Representation for Face Recognition and Quality Assessment[C]//CVPR. 2021: 14225–14234. [DOI](https://doi.org/10.1109/CVPR46437.2021.01400)；[核验来源](https://mlanthology.org/cvpr/2021/meng2021cvpr-magface/).
+
+[13] Xie Y, Wu H, Lin Y, Zhu J, Zeng H. Pairwise Difference Relational Distillation for Object Re-identification[J]. Pattern Recognition, 2024, 152: 110455. [DOI](https://doi.org/10.1016/j.patcog.2024.110455)；[核验来源](https://www.sciencedirect.com/science/article/pii/S0031320324002061).
+
+[14] Zhang Y, Zhong Q, Ma L, Xie D, Pu S. Learning Incremental Triplet Margin for Person Re-Identification[C]//AAAI. 2019: 9243–9250. [DOI](https://doi.org/10.1609/aaai.v33i01.33019243)；[核验来源](https://mlanthology.org/aaai/2019/zhang2019aaai-learning-g/).
+
+[15] Wang J, Zhou S, Wang J, Hou Q. Deep Ranking Model by Large Adaptive Margin Learning for Person Re-identification[J]. Pattern Recognition, 2018, 74: 241–252. [DOI](https://doi.org/10.1016/j.patcog.2017.09.024)；[核验来源](https://www.sciencedirect.com/science/article/pii/S0031320317303771).
+
+[16] Chen Y, Ke W, Sheng H, Xiong Z. Learning More in Vehicle Re-Identification: Joint Local Blur Transformation and Adversarial Network Optimization[J]. Applied Sciences, 2022, 12(15): 7467. [DOI](https://doi.org/10.3390/app12157467)；[核验来源](https://www.mdpi.com/2076-3417/12/15/7467).
+
+[17] Ergin H, Keçeli AS. Multi-detail Fusion with Adaptive Hard Mining for Robust Vehicle Re-identification[J]. Image and Vision Computing, 2026, 176: 106248. [DOI](https://doi.org/10.1016/j.imavis.2026.106248)；[核验来源](https://www.sciencedirect.com/science/article/pii/S0262885626003550).
+
+[18] Hermans A, Beyer L, Leibe B. In Defense of the Triplet Loss for Person Re-Identification[EB/OL]. arXiv:1703.07737, 2017. [核验来源](https://arxiv.org/abs/1703.07737).
+
+[19] Ruifrok ACC, Vergeer P, Macarulla Rodrigues A. From Facial Images of Different Quality to Score Based LR[J]. Forensic Science International, 2022, 332: 111201. [DOI](https://doi.org/10.1016/j.forsciint.2022.111201)；[核验来源](https://pubmed.ncbi.nlm.nih.gov/35085852/).
+
+[20] Minaglia D, Paolino S, Meneghetti M, Zampa F. Deriving Score-based Likelihood Ratios from Facial Images of Different Quality: A Practical Approach[J]. Forensic Science International, 2025, 377: 112613. [DOI](https://doi.org/10.1016/j.forsciint.2025.112613)；[核验来源](https://pubmed.ncbi.nlm.nih.gov/40840216/).
+
+[21] Macarulla Rodriguez A, Geradts Z, Worring M. Calibration of Score Based Likelihood Ratio Estimation in Automated Forensic Facial Image Comparison[J]. Forensic Science International, 2022, 334: 111239. [DOI](https://doi.org/10.1016/j.forsciint.2022.111239)；[核验来源](https://pubmed.ncbi.nlm.nih.gov/35364422/).
+
+[22] Henniger O, Fu B, Kurz A. Utility-based Performance Evaluation of Biometric Sample Quality Measures[J]. EURASIP Journal on Image and Video Processing, 2024, 2024: 28. [DOI](https://doi.org/10.1186/s13640-024-00644-1)；[核验来源](https://link.springer.com/article/10.1186/s13640-024-00644-1).
+
+[23] Chen H, Delp EJ, Reibman AR. Estimating Image Quality for Person Re-Identification[C]//IEEE MMSP. 2021. [DOI](https://doi.org/10.1109/MMSP53017.2021.9733688)；[核验来源](https://ieeexplore.ieee.org/document/9733688/).
+
+[24] Kanacı A, Zhu X, Gong S. Vehicle Re-identification in Context[C]//GCPR 2018 论文集. 2019: 377–390. [DOI](https://doi.org/10.1007/978-3-030-12939-2_26)；[核验来源](https://qmul-vric.github.io/).
+
+[25] Liu M, Min W, Han Q, Xiang H, Zhu M. Learning Super-resolution and Pyramidal Convolution Residual Network for Vehicle Re-identification[J]. Scientific Reports, 2024, 14: 26531. [DOI](https://doi.org/10.1038/s41598-024-77973-8)；[核验来源](https://www.nature.com/articles/s41598-024-77973-8).
+
+[26] Wu Z, Jin Z, Li X. Two-Stage Progressive Learning for Vehicle Re-Identification in Variable Illumination Conditions[J]. Electronics, 2023, 12(24): 4950. [DOI](https://doi.org/10.3390/electronics12244950)；[核验来源](https://www.mdpi.com/2079-9292/12/24/4950).
+
+[27] Khan SD, Ullah H. A Survey of Advances in Vision-based Vehicle Re-identification[J]. Computer Vision and Image Understanding, 2019, 182: 50–63. [DOI](https://doi.org/10.1016/j.cviu.2019.03.001)；[核验来源](https://www.sciencedirect.com/science/article/abs/pii/S107731421930030X).
+
+[28] Yi X, Wang Q, Liu Q, Rui Y, Ran B. Advances in Vehicle Re-identification Techniques: A Survey[J]. Neurocomputing, 2025, 614: 128745. [DOI](https://doi.org/10.1016/j.neucom.2024.128745)；[核验来源](https://www.sciencedirect.com/science/article/pii/S0925231224015169).
+
+[29] Lou Y, Bai Y, Liu J, Wang S, Duan LY. VERI-Wild: A Large Dataset and a New Method for Vehicle Re-Identification in the Wild[C]//CVPR. 2019: 3235–3243. [核验来源](https://github.com/PKU-IMRE/VERI-Wild).
+
+[30] Zhong Z, Zheng L, Cao D, Li S. Re-Ranking Person Re-Identification With k-Reciprocal Encoding[C]//CVPR. 2017: 1318–1327. [核验来源](https://openaccess.thecvf.com/content_cvpr_2017/html/Zhong_Re-Ranking_Person_Re-Identification_CVPR_2017_paper.html).
+
+[31] Terhörst P, Kolf JN, Damer N, Kirchbuchner F, Kuijper A. SER-FIQ: Unsupervised Estimation of Face Image Quality Based on Stochastic Embedding Robustness[C]//CVPR. 2020. [DOI](https://doi.org/10.1109/CVPR42600.2020.00569)；[核验来源](https://mlanthology.org/cvpr/2020/terhorst2020cvpr-serfiq/).
+
+以上31篇文献用于支撑研究背景、技术基础、直接先行研究及实验设计。新增条目经出版页面、论文索引或作者资料核验，部分方法比较基于摘要和可见方法描述；尚未完成所有重点论文全文逐公式查新。原有1—10号保留，11—31号为本轮新增。正式提交前依学院要求统一引用格式及编号顺序。
